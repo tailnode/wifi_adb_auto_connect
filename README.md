@@ -1,0 +1,59 @@
+# PICO Space Pro 无线 ADB
+
+<img src="res/drawable-nodpi/icon.png" width="112" alt="无线 ADB 图标">
+
+头显重启、亮屏或重新连接 Wi-Fi 时，应用会尝试打开 Android 无线调试。适用于已开启开发者模式且允许 ADB 授权的设备。包名为 `com.autowifiadb.connects`。
+
+## 首次安装
+
+下载完整 ZIP 并解压，保留目录结构。先让头显连上可信 Wi-Fi，开启 USB 调试，通过数据线连接电脑。只连接一台 USB 调试设备，并在头显内允许这台电脑调试。
+
+| 系统 | 操作 |
+| --- | --- |
+| Windows | 双击 `Install-Windows.cmd`。如果 Windows 阻止了下载的脚本，核对来源和内容后，在 ZIP 文件属性中选择“解除锁定”并重新解压。 |
+| macOS | 双击 `Install-macOS.command`。如果缺少执行权限，在终端进入解压目录，运行 `bash Install-macOS.command`。 |
+
+1. 工具优先查找本机的 adb。没有时会询问是否从 Google 下载 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。离线安装可提前把对应平台的 `platform-tools` 目录放在启动文件旁。
+2. 核对显示的型号和序列号，输入 **y** 并回车。工具校验随附 APK、覆盖安装、授予权限、启动应用，检查前台服务与无线调试开关。若签名冲突，工具会停止，不会卸载已有应用。
+3. 在头显里确认当前 Wi-Fi 的信任提示。如电脑还未配对，在头显的无线调试页面选择使用配对码配对，在电脑上按 [Android 配对说明](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi) 操作。配对端口和连接端口可能不同。
+
+```sh
+adb pair 头显IP:配对端口
+adb connect 头显IP:连接端口
+adb devices -l
+```
+
+以上命令在 adb 所在目录运行，Windows PowerShell 可用 `.\adb.exe`，macOS 可用 `./adb`。配对码按提示输入。确认拔掉 USB 后仍能连接，再进行日常无线使用。
+
+## 使用与权限
+
+- 安装工具授予持久的 `WRITE_SECURE_SETTINGS`，该权限允许修改系统安全设置。此版本只写入 `adb_wifi_enabled`。仅在可信设备和网络上使用。应用没有限定 Wi-Fi 名称，换网时也会尝试开启调试，系统可能再次要求信任网络。
+- 应用负责恢复头显开关。电脑自动发现取决于配对、网络和 mDNS，端口可能变化。工具的成功提示仅表示本机权限、服务和开关检查通过。
+- 如已暂停，请在应用内重新启用自动恢复。卸载后重装需要再次授权。不要强行停止应用，否则需手动打开一次。
+- 停用时先在应用内暂停自动恢复，再到系统设置中关闭无线调试。要撤销权限，连接一台已授权设备后执行以下命令。
+
+```sh
+adb -d shell pm revoke com.autowifiadb.connects android.permission.WRITE_SECURE_SETTINGS
+```
+
+## 源码和构建
+
+`src/` 是 Java 源码，`res/` 包含图标，`AndroidManifest.xml` 声明服务、广播接收器和权限。预编译 APK 位于 [apk 目录](apk/com.autowifiadb.connects.apk)。
+
+准备 PowerShell 7.3+、JDK 17 或 21、Android SDK Platform 35 和 Build-Tools 36.0.0。将 JDK 加入 PATH 并设置 ANDROID_HOME。运行以下命令生成对齐的未签名包，输出位于 build 下的独立目录。
+
+```powershell
+pwsh -File ./build.ps1
+```
+
+如需签名，使用自己的密钥库并在提示时输入密码。
+
+```powershell
+pwsh -File ./build.ps1 -Keystore /path/to/release.jks
+```
+
+发布私钥未包含在项目中。新密钥无法直接覆盖其他签名的已安装版本。自行发布时先替换 apk 目录中的文件，再同步更新两个安装脚本内的 SHA-256 校验值。维护 Git 仓库时可执行 `git update-index --chmod=+x Install-macOS.command` 保留 macOS 启动文件的执行权限。
+
+## 验证范围
+
+随附 1.0 APK 在 PICO OS 6.4.0 上验证了开机和休眠唤醒恢复，均通过无线端口执行过 ADB 命令。测试时 USB 线仍连接。安装脚本通过模拟 ADB 流程测试，尚未在原生 macOS 上实测。首次换网、其他系统版本及长期深度休眠未验证。

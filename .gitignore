@@ -1,0 +1,15 @@
+build/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.dpapi
+*.idsig
+local.properties
+.env*
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+platform-tools/
