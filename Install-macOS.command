@@ -6,7 +6,7 @@ fail() { echo "$*" >&2; exit 1; }
 confirm() { local answer; read -r -p "$1 [y/N] " answer && [[ "$answer" = y || "$answer" = Y ]]; }
 pkg=com.autowifiadb.connects
 apk="$PWD/apk/$pkg.apk"
-expected=2a8c48f649846bbe23a0aac18443c72cd4a96733b369be7bd56ba2d87f16a7cb
+expected=f49ea7975b33d26138c442ef426d02d493effa12c6c65793fd70d5c703ba3114
 actual=$(shasum -a 256 "$apk" | awk '{print $1}')
 [[ "$actual" = "$expected" ]] || fail "APK 校验失败，请重新下载完整发布包。"
 cache="$HOME/Library/Caches/AutoWifiADB"
@@ -34,7 +34,7 @@ result=$(device install -r "$apk") || fail "安装失败，请检查签名。$re
 echo "$result" | grep -Eq '^Success[[:space:]]*$' || fail "安装失败，未继续授权。$result"
 device shell pm grant "$pkg" android.permission.WRITE_SECURE_SETTINGS || fail '系统拒绝授权。'
 device shell dumpsys package "$pkg" | grep -E 'android\.permission\.WRITE_SECURE_SETTINGS:[[:space:]]+granted=true' >/dev/null || fail '权限校验失败。'
-device shell am start -W -n "$pkg/.Main" | grep -E 'Status:[[:space:]]+ok' >/dev/null || fail '应用启动失败。'
+device shell am start-foreground-service -n "$pkg/.Watch" || fail '后台服务启动失败。'
 for ((i=0; i<10; i++)); do
     if device shell dumpsys activity services "$pkg" | grep 'isForeground=true' >/dev/null && [[ "$(device shell settings get global adb_wifi_enabled)" = 1 ]]; then
         echo '安装授权成功，前台服务运行中，无线调试开关已打开。请在头显确认网络信任，首次使用需配对电脑。'
@@ -42,4 +42,4 @@ for ((i=0; i<10; i++)); do
     fi
     sleep 2
 done
-fail '安装授权完成，尚未确认服务和无线调试开关。请检查 Wi-Fi、网络信任及应用的自动恢复开关。'
+fail '安装授权完成，尚未确认服务和无线调试开关。请检查 Wi-Fi、网络信任及后台服务权限。'

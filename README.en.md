@@ -4,7 +4,7 @@
 
 <img src="res/drawable-nodpi/icon.png" width="112" alt="Wireless ADB icon">
 
-This app tries to turn Android wireless debugging back on when your headset boots, wakes up, or reconnects to Wi-Fi. It requires developer mode and a computer authorized for ADB. The app and installer prompts are in Chinese.
+This app tries to turn Android wireless debugging back on when your headset boots, wakes up, or reconnects to Wi-Fi. It requires developer mode and a computer authorized for ADB. The notification and installer prompts are in Chinese.
 
 ## How the package name affects startup on PICO Space Pro
 
@@ -26,7 +26,9 @@ Here, automatic startup means the app can receive the broadcast and run backgrou
 
 ## First installation
 
-Download the [full ZIP](https://github.com/tailnode/wifi_adb_auto_connect/archive/refs/heads/main.zip) and extract it with the folder structure intact. Connect the headset to a trusted Wi-Fi network, enable USB debugging, and connect it to your computer with a data cable. Connect only one USB debugging device. Approve the computer in the headset.
+Version 1.2 has no app window, launcher entry, or pause switch. The installer starts the service after authorization. Android may show a foreground service notification that opens system app details. Installing the APK alone does not complete initial setup.
+
+Download the full ZIP and extract it with the folder structure intact. Connect the headset to a trusted Wi-Fi network, enable USB debugging, and connect it to your computer with a data cable. Connect only one USB debugging device. Approve the computer in the headset.
 
 | System | Instructions |
 | --- | --- |
@@ -34,7 +36,7 @@ Download the [full ZIP](https://github.com/tailnode/wifi_adb_auto_connect/archiv
 | macOS | Double-click `Install-macOS.command`. If it lacks execute permission, open Terminal in the extracted folder and run `bash Install-macOS.command`. |
 
 1. The installer looks for adb locally. If missing, it asks for permission to download [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from Google. For offline installation, place the appropriate `platform-tools` folder beside the installer.
-2. Check the device model and serial number. Enter **y** to approve installation and permission changes. The installer verifies the bundled APK, installs or updates it, grants permission, launches the app, and checks the foreground service and wireless debugging switch. A signature mismatch stops installation and leaves the existing app installed.
+2. Check the device model and serial number. Enter **y** to approve installation and permission changes. The installer verifies the bundled APK, installs or updates it, grants permission, starts the service directly, and checks the foreground service and wireless debugging switch. A signature mismatch stops installation and leaves the existing app installed.
 3. Approve the Wi-Fi network in the headset if prompted. If the computer is new, select **Pair device with pairing code** under wireless debugging and follow the [Android pairing instructions](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi). The pairing and connection ports may differ.
 
 ```sh
@@ -49,12 +51,15 @@ Replace the placeholders with the values shown on the headset. Enter the pairing
 
 - The installer grants persistent `WRITE_SECURE_SETTINGS` access, which allows changes to secure system settings. This version writes only `adb_wifi_enabled`. Use trusted devices and networks. The app attempts to enable debugging on any Wi-Fi network. Android may ask you to trust a new network.
 - The installer checks permission, service status, and the debugging switch. Wireless discovery depends on pairing, networking, and mDNS. The port may change.
-- To resume automatic recovery, tap **启用自动恢复**. After a force stop, open the app manually once. Uninstalling and reinstalling requires granting permission again.
-- To disable recovery, tap **暂停自动恢复**, then turn off wireless debugging in system settings. To revoke the permission, connect one authorized USB device and run the following command.
+- Recovery is automatic after authorization, even if paused in an older version. After a force stop, restart the service. Reinstalling after removal requires authorization again.
+- To disable recovery, connect one authorized headset over USB, run the following commands, then turn off wireless debugging in system settings. You can also uninstall the app.
 
 ```sh
+adb -d shell am force-stop com.autowifiadb.connects
 adb -d shell pm revoke com.autowifiadb.connects android.permission.WRITE_SECURE_SETTINGS
 ```
+
+Rerun the installer to grant permission and start the service again. After a force stop with permission intact, run `adb -d shell am start-foreground-service -n com.autowifiadb.connects/.Watch`.
 
 ## Building from source
 
@@ -76,4 +81,4 @@ The release signing key is private. A build signed with a different key cannot u
 
 ## Test coverage
 
-Version 1.0 restored wireless debugging after reboot and wake on PICO OS 6.4.0. We ran ADB commands over Wi-Fi in both tests while the USB cable remained connected. The installers were tested with a simulated ADB device. Native macOS, switching to a new Wi-Fi network, other OS versions, and prolonged deep sleep remain untested.
+Version 1.2 was tested on the headset for in-place upgrade, permission retention, absence of a launcher activity, and service startup. Version 1.0 restored wireless debugging after reboot and wake on PICO OS 6.4.0. We ran ADB commands over Wi-Fi in both tests while the USB cable remained connected. The installers were tested with a simulated ADB device. Native macOS, switching to a new Wi-Fi network, other OS versions, and prolonged deep sleep remain untested.

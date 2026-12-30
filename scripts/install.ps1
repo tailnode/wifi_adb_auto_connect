@@ -27,7 +27,7 @@ function Invoke-Headset {
     return ($out -join [Environment]::NewLine).Trim()
 }
 try {
-    if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne '2A8C48F649846BBE23A0AAC18443C72CD4A96733B369BE7BD56BA2D87F16A7CB') { throw 'APK 校验失败，请重新下载完整发布包。' }
+    if ((Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash -ne 'F49EA7975B33D26138C442EF426D02D493EFFA12C6C65793FD70D5C703BA3114') { throw 'APK 校验失败，请重新下载完整发布包。' }
     $adb = Find-Adb
     Write-Host '请只连接一台 USB 头显，在头显内允许 USB 调试。'
     $serial = & $adb -d get-serialno
@@ -40,7 +40,7 @@ try {
     if ($result -notmatch '(?m)^Success\s*$') { throw "安装失败，未继续授权。$result" }
     Invoke-Headset shell pm grant $package $permission
     if ((Invoke-Headset shell dumpsys package $package) -notmatch 'android\.permission\.WRITE_SECURE_SETTINGS:\s+granted=true') { throw '权限校验失败。' }
-    if ((Invoke-Headset shell am start -W -n "$package/.Main") -notmatch 'Status:\s+ok') { throw '应用启动失败。' }
+    if ((Invoke-Headset shell am start-foreground-service -n "$package/.Watch") -match 'Error|Exception') { throw '后台服务启动失败。' }
     for ($i=0; $i -lt 10; $i++) {
         $service = Invoke-Headset shell dumpsys activity services $package
         if ($service -match 'isForeground=true' -and (Invoke-Headset shell settings get global adb_wifi_enabled) -eq '1') {
@@ -49,7 +49,7 @@ try {
         }
         Start-Sleep -Seconds 2
     }
-    throw '安装授权完成，尚未确认服务和无线调试开关。请检查 Wi-Fi、网络信任及应用的自动恢复开关。'
+    throw '安装授权完成，尚未确认服务和无线调试开关。请检查 Wi-Fi、网络信任及后台服务权限。'
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
     exit 1

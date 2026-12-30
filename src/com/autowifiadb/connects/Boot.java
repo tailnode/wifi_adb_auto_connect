@@ -1,6 +1,14 @@
 package com.autowifiadb.connects;
-import android.content.*;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
 public class Boot extends BroadcastReceiver {
- static boolean enabled(Context c){return c.getSharedPreferences("cfg",0).getBoolean("auto",true);}
- public void onReceive(Context c,Intent i){if(enabled(c))c.startForegroundService(new Intent(c,Watch.class).setAction(i.getAction()));}
+    @Override public void onReceive(Context context, Intent intent) {
+        if (Watch.authorized(context)) {
+            context.startForegroundService(new Intent(context, Watch.class)
+                    .setAction(intent.getAction()));
+        }
+    }
 }

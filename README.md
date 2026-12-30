@@ -26,6 +26,8 @@
 
 ## 首次安装
 
+1.2 版没有应用窗口、桌面入口或暂停开关。安装工具会在授权后直接启动服务。系统可能显示前台服务通知，点击可进入系统应用详情。仅安装 APK 无法完成首次设置。
+
 下载完整 ZIP 并解压，保留目录结构。先让头显连上可信 Wi-Fi，开启 USB 调试，通过数据线连接电脑。只连接一台 USB 调试设备，并在头显内允许这台电脑调试。
 
 | 系统 | 操作 |
@@ -34,7 +36,7 @@
 | macOS | 双击 `Install-macOS.command`。如果缺少执行权限，在终端进入解压目录，运行 `bash Install-macOS.command`。 |
 
 1. 工具优先查找本机的 adb。没有时会询问是否从 Google 下载 [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。离线安装可提前把对应平台的 `platform-tools` 目录放在启动文件旁。
-2. 核对显示的型号和序列号，输入 **y** 并回车。工具校验随附 APK、覆盖安装、授予权限、启动应用，检查前台服务与无线调试开关。若签名冲突，工具会停止，不会卸载已有应用。
+2. 核对显示的型号和序列号，输入 **y** 并回车。工具校验随附 APK、覆盖安装、授予权限、直接启动服务，检查前台服务与无线调试开关。若签名冲突，工具会停止，不会卸载已有应用。
 3. 在头显里确认当前 Wi-Fi 的信任提示。如电脑还未配对，在头显的无线调试页面选择使用配对码配对，在电脑上按 [Android 配对说明](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi) 操作。配对端口和连接端口可能不同。
 
 ```sh
@@ -49,12 +51,15 @@ adb devices -l
 
 - 安装工具授予持久的 `WRITE_SECURE_SETTINGS`，该权限允许修改系统安全设置。此版本只写入 `adb_wifi_enabled`。仅在可信设备和网络上使用。应用没有限定 Wi-Fi 名称，换网时也会尝试开启调试，系统可能再次要求信任网络。
 - 应用负责恢复头显开关。电脑自动发现取决于配对、网络和 mDNS，端口可能变化。工具的成功提示仅表示本机权限、服务和开关检查通过。
-- 如已暂停，请在应用内重新启用自动恢复。卸载后重装需要再次授权。不要强行停止应用，否则需手动打开一次。
-- 停用时先在应用内暂停自动恢复，再到系统设置中关闭无线调试。要撤销权限，连接一台已授权设备后执行以下命令。
+- 授权后默认自动恢复，包括从旧版暂停状态升级。强行停止后需重新启动服务。卸载后重装需要再次授权。
+- 要停用，请用 USB 连接一台已授权的头显，执行以下命令，然后在系统设置中关闭无线调试。也可以直接卸载。
 
 ```sh
+adb -d shell am force-stop com.autowifiadb.connects
 adb -d shell pm revoke com.autowifiadb.connects android.permission.WRITE_SECURE_SETTINGS
 ```
+
+重新运行安装工具即可恢复授权并启动服务。如果只是强行停止且授权仍在，执行 `adb -d shell am start-foreground-service -n com.autowifiadb.connects/.Watch` 即可。
 
 ## 源码和构建
 
@@ -76,4 +81,4 @@ pwsh -File ./build.ps1 -Keystore /path/to/release.jks
 
 ## 验证范围
 
-随附 1.0 APK 在 PICO OS 6.4.0 上验证了开机和休眠唤醒恢复，均通过无线端口执行过 ADB 命令。测试时 USB 线仍连接。安装脚本通过模拟 ADB 流程测试，尚未在原生 macOS 上实测。首次换网、其他系统版本及长期深度休眠未验证。
+1.2 版已在头显验证覆盖升级、授权保留、无桌面入口和服务启动。1.0 版在 PICO OS 6.4.0 上验证了开机和休眠唤醒恢复，均通过无线端口执行过 ADB 命令。测试时 USB 线仍连接。安装脚本通过模拟 ADB 流程测试，尚未在原生 macOS 上实测。首次换网、其他系统版本及长期深度休眠未验证。
